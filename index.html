@@ -146,195 +146,6 @@ footer{margin-top:20px;padding:30px 0 44px;border-top:1px solid var(--line)}
 .seg button[aria-checked=true]{border-color:var(--accent);background:var(--chip);color:var(--accent)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
-<!-- NEXUS-ROUTER: abre la página del juego (con todos sus pasos) ANTES de mostrar el inicio -->
-<style>
-html.nx-resolving body{visibility:hidden}
-html.nx-resolving::before{content:"";position:fixed;inset:0;z-index:2147483646;background:#0a1020}
-html.nx-resolving::after{content:attr(data-nx-msg);position:fixed;left:0;right:0;top:50%;z-index:2147483647;transform:translateY(-50%);text-align:center;color:#eaf0ff;font:600 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0 24px}
-html.nx-game main>section:not(#gameView),html.nx-game nav.main,html.nx-game #menuLayer nav{display:none!important}
-#gameView{padding:22px 0 40px}
-.gvcard{max-width:720px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:30px;box-shadow:var(--shadow);padding:26px 22px;position:relative;overflow:hidden}
-.gvcard:before{content:"";position:absolute;left:34px;right:34px;top:0;height:5px;border-radius:0 0 6px 6px;background:var(--btn)}
-.gvtop{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:16px}
-.gvpill{display:inline-flex;align-items:center;gap:8px;padding:9px 16px;border:1px solid var(--line);border-radius:99px;background:var(--chip);color:var(--accent);font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase}
-.gvpill i{width:9px;height:9px;border-radius:50%;background:var(--ok)}
-.gvplat{font-weight:800;font-size:13px;letter-spacing:.08em;color:var(--muted);text-transform:uppercase}
-.gvname{margin:0;font-size:clamp(28px,7vw,40px);line-height:1.1;font-weight:800;letter-spacing:-.02em}
-.gvver{margin:8px 0 18px;color:var(--muted);font-size:18px}
-.gvby{display:flex;align-items:center;gap:14px;padding:14px 16px;border:1px solid var(--line);border-radius:20px;background:var(--surface2)}
-.gvav{flex:none;width:48px;height:48px;border-radius:14px;background:var(--btn);color:#fff;display:grid;place-items:center;font-weight:800}
-.gvby b{display:block;font-weight:600}.gvby b strong{font-weight:800}
-.gvby small{color:var(--muted);font-size:14px}
-.gvbtn{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:20px;padding:22px 16px;border:0;border-radius:26px;background:var(--btn);color:#fff;font:800 20px/1.25 inherit;font-family:inherit;text-align:center;text-transform:uppercase;cursor:pointer;box-shadow:0 14px 30px #1265e83d}
-.gvbtn small{font-weight:500;font-size:15px;text-transform:none;opacity:.92}
-.gvbtn svg{width:30px;height:30px;stroke:#fff;fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round}
-.gvbtn:disabled{opacity:.72;cursor:not-allowed;box-shadow:none}
-.gvstep{margin:14px 0 0;text-align:center;color:var(--muted);font-size:16px}
-.gvbadges{max-width:720px;margin:18px auto 0;display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
-.gvbadges div{display:flex;flex-direction:column;align-items:center;gap:10px;padding:18px 8px;text-align:center;background:var(--surface);border:1px solid var(--line);border-radius:24px;font-weight:800;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--soft)}
-.gvbadges i{width:36px;height:36px;border-radius:50%;background:var(--accent);color:#fff;display:grid;place-items:center;font-style:normal;font-size:16px}
-.gvdesc{max-width:720px;margin:18px auto 0;color:var(--muted);font-size:15px;white-space:pre-line}
-.gvmsg{text-align:center;padding:12px 4px}.gvmsg h1{margin:0 0 10px;font-size:26px}.gvmsg p{margin:0 0 20px;color:var(--muted)}
-.gvmsg a,.gvmsg button{display:inline-block;padding:14px 26px;border:0;border-radius:18px;background:var(--btn);color:#fff;font:800 16px inherit;font-family:inherit;text-decoration:none;cursor:pointer}
-</style>
-<script>
-(function(){
-"use strict";
-var GIST_ID="c3537c2e402ac4f1e2c3846f89c7c842",GIST_USER="JoelDroidModsYT",FILE="acortador.json",CACHE_KEY="nexus-links-cache";
-/* ===== AJUSTES =====
-   ADS_URL: tu Direct Link de Adsterra (se abre en pestaña nueva en el paso 2).
-            También puede venir del gist: "config": {"adsUrl": "https://..."}.
-   WAIT1:   segundos de espera después de tocar “Descargar”.
-   WAIT2:   segundos de espera al volver de la pestaña del patrocinador. */
-var ADS_URL="",WAIT1=5,WAIT2=10;
-var ANCHORS=["que-hacemos","como-funciona","estadisticas","preguntas"];
-var QUERY_KEYS=["g","slug","s","id","game","juego","link","l","go"];
-var d=document.documentElement,done=false,item=null,finalUrl="",adsUrl="",st="idle",left=0,timer=null,fb=null,away=false,rerender=null,cfg={};
-
-var T={
-es:{opening:"Abriendo tu enlace…",active:"Enlace activo",android:"Android",by:"Publicado por ",creator:"Creador asociado",dl:"Descargar",
- prep:"Preparando… {s} s",cont:"Continuar",away:"Esperando tu regreso…",wait:"Espera {s} s…",get:"Obtener enlace",
- m1:"Toca “Descargar” para comenzar.",m1b:"Tu enlace se está preparando…",m2:"Toca “Continuar”: se abrirá una página de nuestros patrocinadores en una pestaña nueva.",
- m2b:"Cuando vuelvas a esta pestaña empezará la espera.",m3:"Un momento más, ya casi está.",m3r:"¡Listo! Toca para ir a tu descarga.",step:"Paso {n} de 3 · ",
- free:"Gratis",direct:"Enlace directo",ready:"Listo para Android",nfT:"Enlace no disponible",nfB:"Este enlace no existe o ya no está activo.",home:"Ir al inicio",
- erT:"No pudimos cargar el enlace",erB:"Revisa tu conexión e inténtalo de nuevo.",retry:"Reintentar"},
-en:{opening:"Opening your link…",active:"Active link",android:"Android",by:"Published by ",creator:"Partner creator",dl:"Download",
- prep:"Preparing… {s} s",cont:"Continue",away:"Waiting for you to come back…",wait:"Wait {s} s…",get:"Get link",
- m1:"Tap “Download” to start.",m1b:"Your link is being prepared…",m2:"Tap “Continue”: a page from our sponsors will open in a new tab.",
- m2b:"The wait starts when you come back to this tab.",m3:"Just a moment, almost there.",m3r:"Ready! Tap to go to your download.",step:"Step {n} of 3 · ",
- free:"Free",direct:"Direct link",ready:"Android ready",nfT:"Link unavailable",nfB:"This link doesn’t exist or is no longer active.",home:"Go to home",
- erT:"We couldn’t load the link",erB:"Check your connection and try again.",retry:"Retry"},
-pt:{opening:"Abrindo seu link…",active:"Link ativo",android:"Android",by:"Publicado por ",creator:"Criador parceiro",dl:"Baixar",
- prep:"Preparando… {s} s",cont:"Continuar",away:"Aguardando sua volta…",wait:"Aguarde {s} s…",get:"Obter link",
- m1:"Toque em “Baixar” para começar.",m1b:"Seu link está sendo preparado…",m2:"Toque em “Continuar”: uma página dos nossos patrocinadores abrirá em uma nova aba.",
- m2b:"A espera começa quando você voltar a esta aba.",m3:"Só mais um momento.",m3r:"Pronto! Toque para ir ao seu download.",step:"Passo {n} de 3 · ",
- free:"Grátis",direct:"Link direto",ready:"Pronto para Android",nfT:"Link indisponível",nfB:"Este link não existe ou não está mais ativo.",home:"Ir para o início",
- erT:"Não foi possível carregar o link",erB:"Verifique sua conexão e tente novamente.",retry:"Tentar novamente"}};
-function lang(){var l=d.getAttribute("lang");return T[l]?l:"es"}
-function tr(k,v){var s=T[lang()][k]||T.es[k]||k;if(v)for(var x in v)s=s.split("{"+x+"}").join(v[x]);return s}
-
-function clean(s){try{s=decodeURIComponent(String(s||""))}catch(e){s=String(s||"")}return s.toLowerCase().replace(/\.html?$/,"").replace(/^[\/#?]+|[\/]+$/g,"").trim()}
-function pathCands(loc){var c=[],p=String(loc.pathname||"").split("/"),i,v;for(i=0;i<p.length;i++){v=clean(p[i]);if(v&&v!=="index")c.push(v)}return c}
-function candidates(loc){
-  var c=pathCands(loc),v;
-  try{var q=new URLSearchParams(loc.search);QUERY_KEYS.forEach(function(k){v=clean(q.get(k));if(v)c.push(v)});
-      q.forEach(function(val,key){if(!val&&key&&QUERY_KEYS.indexOf(key)<0){v=clean(key);if(v)c.push(v)}})}catch(e){}
-  v=clean(String(loc.hash||"").replace(/^#\/?/,""));if(v&&ANCHORS.indexOf(v)<0)c.push(v);
-  return c;
-}
-function find(list,cands){var i,j;for(i=cands.length-1;i>=0;i--)for(j=0;j<list.length;j++)if(list[j]&&list[j].slug&&clean(list[j].slug)===cands[i])return list[j];return null}
-function activeLinks(data){return(data&&Array.isArray(data.links)?data.links:[]).filter(function(x){return x&&x.slug&&x.active!==false})}
-
-function timed(u,ms){var c=window.AbortController?new AbortController():null,tm=c&&setTimeout(function(){c.abort()},ms||6000);
-  return fetch(u,{cache:"no-store",signal:c&&c.signal}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error("http");return r})}
-function loadFresh(){
-  return timed("https://gist.githubusercontent.com/"+GIST_USER+"/"+GIST_ID+"/raw/"+FILE+"?t="+Date.now()).then(function(r){return r.json()})
-   .catch(function(){return timed("https://api.github.com/gists/"+GIST_ID+"?t="+Date.now()).then(function(r){return r.json()}).then(function(g){var f=g.files&&(g.files[FILE]||g.files[Object.keys(g.files)[0]]);return JSON.parse(f.content)})})
-   .then(function(data){try{localStorage.setItem(CACHE_KEY,JSON.stringify(data))}catch(e){}return data});
-}
-function loadCache(){try{return JSON.parse(localStorage.getItem(CACHE_KEY)||"null")}catch(e){return null}}
-
-function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
-function pick(k){var o=item&&item.i18n&&item.i18n[lang()];return(o&&o[k])||(item&&item[k])||""}
-function box(){var g=document.getElementById("gameView");g.textContent="";var w=el("div","wrap");g.appendChild(w);g.hidden=false;return w}
-function release(){if(done)return;done=true;d.classList.remove("nx-resolving");d.removeAttribute("data-nx-msg")}
-function show(){d.classList.add("nx-game");release()}
-
-/* ---------- pantallas de aviso (no existe / error) ---------- */
-function message(t,b,btnKey,href){
-  rerender=function(){var w=box(),c=el("div","gvcard gvmsg");c.appendChild(el("h1","",tr(t)));c.appendChild(el("p","",tr(b)));
-    var a;if(href){a=el("a","",tr(btnKey));a.href=href}else{a=el("button","",tr(btnKey));a.type="button";a.onclick=function(){location.reload()}}
-    c.appendChild(a);w.appendChild(c)};
-  rerender();show();
-}
-
-/* ---------- página del juego con los 3 pasos ---------- */
-var btn,lbl,sub,stepEl;
-function paint(){
-  if(!btn)return;
-  var n,label,msg,dis;
-  switch(st){
-    case"prep":n=1;label=tr("prep",{s:left});dis=true;msg=tr("m1b");break;
-    case"cont":n=2;label=tr("cont");dis=false;msg=tr("m2");break;
-    case"away":n=2;label=tr("away");dis=true;msg=tr("m2b");break;
-    case"wait":n=3;label=tr("wait",{s:left});dis=true;msg=tr("m3");break;
-    case"ready":n=3;label=tr("get");dis=false;msg=tr("m3r");break;
-    default:n=1;label=pick("buttonText")||tr("dl");dis=false;msg=tr("m1");
-  }
-  lbl.textContent=label;btn.disabled=dis;stepEl.textContent=tr("step",{n:n})+msg;
-  sub.textContent=item.name+(pick("subtitle")?" · "+pick("subtitle"):"");
-  document.title=item.name+" · Nexus Link";
-}
-/* la cuenta atrás solo avanza mientras esta pestaña está a la vista */
-function countdown(sec,next){
-  var last=Date.now(),acc=0;left=sec;clearInterval(timer);paint();
-  timer=setInterval(function(){
-    var now=Date.now(),dt=now-last;last=now;if(document.hidden)return;
-    acc+=Math.min(dt,1000);var r=Math.max(0,sec-Math.floor(acc/1000));
-    if(r!==left){left=r;paint()}
-    if(acc>=sec*1000){clearInterval(timer);next()}
-  },250);
-}
-function back(){if(st!=="away")return;clearTimeout(fb);st="wait";countdown(WAIT2,function(){st="ready";paint()})}
-function sponsor(){
-  st="away";away=false;paint();
-  if(adsUrl){var a=document.createElement("a");a.href=adsUrl;a.target="_blank";a.rel="noopener";a.style.display="none";document.body.appendChild(a);a.click();a.parentNode.removeChild(a)}
-  /* si el navegador bloquea la pestaña nueva, no dejamos al usuario atrapado */
-  fb=setTimeout(function(){if(st==="away"&&!away)back()},4000);
-}
-document.addEventListener("visibilitychange",function(){if(st!=="away")return;if(document.hidden)away=true;else if(away)back()});
-window.addEventListener("blur",function(){if(st==="away")away=true});
-window.addEventListener("focus",function(){if(st==="away"&&away)back()});
-
-function game(it,data){
-  item=it;cfg=(data&&data.config)||{};adsUrl=ADS_URL||cfg.adsUrl||cfg.directLink||"";
-  finalUrl=/^https:\/\//i.test(String(it.url||"").trim())?String(it.url).trim():"";
-  if(!finalUrl){message("nfT","nfB","home","/");return}
-  window.__nexusGame=it.slug;
-  rerender=function(){
-    var w=box(),c=el("div","gvcard"),top=el("div","gvtop"),pill=el("span","gvpill");pill.appendChild(el("i"));pill.appendChild(document.createTextNode(tr("active")));
-    top.appendChild(pill);top.appendChild(el("span","gvplat",tr("android")));c.appendChild(top);
-    c.appendChild(el("h1","gvname",it.name));c.appendChild(el("p","gvver",pick("subtitle")));
-    var by=el("div","gvby");by.appendChild(el("div","gvav","JM"));var tx=el("div"),b=el("b"),s=el("strong","","joeldroidmods");
-    b.appendChild(document.createTextNode(tr("by")));b.appendChild(s);tx.appendChild(b);tx.appendChild(el("small","",tr("creator")));by.appendChild(tx);c.appendChild(by);
-    btn=el("button","gvbtn");btn.type="button";
-    var ic=document.createElementNS("http://www.w3.org/2000/svg","svg");ic.setAttribute("viewBox","0 0 24 24");ic.setAttribute("aria-hidden","true");
-    var pa=document.createElementNS("http://www.w3.org/2000/svg","path");pa.setAttribute("d","M12 4v12M6 11l6 6 6-6M5 20h14");ic.appendChild(pa);
-    lbl=el("span");sub=el("small");btn.appendChild(ic);btn.appendChild(lbl);btn.appendChild(sub);
-    btn.onclick=function(){
-      if(st==="idle"){st="prep";countdown(WAIT1,function(){st="cont";paint()})}
-      else if(st==="cont"){sponsor()}
-      else if(st==="ready"&&finalUrl){location.assign(finalUrl)}
-    };
-    c.appendChild(btn);stepEl=el("p","gvstep");c.appendChild(stepEl);w.appendChild(c);
-    var bd=el("div","gvbadges");[["✓",tr("free")],["⚡",tr("direct")],["⬡",tr("ready")]].forEach(function(x){var e=el("div");e.appendChild(el("i","",x[0]));e.appendChild(document.createTextNode(x[1]));bd.appendChild(e)});
-    w.appendChild(bd);
-    var ds=pick("description");if(ds)w.appendChild(el("p","gvdesc",ds));
-    paint();
-  };
-  rerender();show();
-}
-/* si cambian el idioma, se vuelve a pintar sin perder el paso */
-try{new MutationObserver(function(){if(rerender&&d.classList.contains("nx-game")){var s=st;rerender();st=s;paint()}}).observe(d,{attributes:true,attributeFilter:["lang"]})}catch(e){}
-
-window.__nexusRouter={candidates:candidates,pathCands:pathCands,find:find,clean:clean};
-var cands=candidates(location);
-if(!cands.length)return;               /* inicio normal: no se hace nada */
-d.setAttribute("data-nx-msg",tr("opening"));d.classList.add("nx-resolving");
-setTimeout(function(){if(!done)message("erT","erB","retry")},15000);
-
-function resolve(data){
-  var it=find(activeLinks(data),cands);
-  if(it){game(it,data);return true}
-  if(pathCands(location).length){message("nfT","nfB","home","/");return true}   /* ruta desconocida: aviso, nunca el inicio */
-  return false;
-}
-function fail(){var c=loadCache();if(c&&resolve(c))return;message("erT","erB","retry")}
-function start(){loadFresh().then(function(data){if(!resolve(data))release()}).catch(fail)}
-window.__nexusReady={then:function(f){return new Promise(function(r){var t=setInterval(function(){if(done){clearInterval(t);r()}},50)}).then(f)}};
-if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",start);else start();
-})();
-</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
@@ -349,7 +160,6 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 </div></header>
 
 <main>
-<section id="gameView" hidden></section>
 <section class="hero"><div class="wrap hero-grid">
   <div>
     <span class="pill"><i></i><span data-i18n="hero_pill">Plataforma de enlaces · desde 2018</span></span>
@@ -509,12 +319,12 @@ function loadPub(){if(!statsUrl)return;timed(statsUrl+"/public",8000).then(funct
 function track(){
   if(!statsUrl||navigator.doNotTrack==="1")return;
   function post(g,e){try{var b=JSON.stringify({g:g,e:e});if(navigator.sendBeacon)navigator.sendBeacon(statsUrl+"/hit",b);else fetch(statsUrl+"/hit",{method:"POST",body:b,keepalive:true,mode:"no-cors"})}catch(x){}}
-  post(window.__nexusGame||"sitio-inicio","view");
+  post("sitio-inicio","view");
   var d=new Date(),k=d.getFullYear()+"-"+(d.getMonth()+1)+"-"+d.getDate();try{if(localStorage.getItem("nexus-uv")!==k){localStorage.setItem("nexus-uv",k);post("all","uv")}}catch(e){}
 }
 $("footLogo").src=$("brandLogo").src;
 staticText();paintLang();renderStats();
-loadGist().then(function(){return window.__nexusReady}).then(function(){track();loadPub();setInterval(function(){if(!document.hidden)loadPub()},30000)});
+loadGist().then(function(){track();loadPub();setInterval(function(){if(!document.hidden)loadPub()},30000)});
 })();
 </script>
 </body>
