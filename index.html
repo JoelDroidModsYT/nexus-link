@@ -146,6 +146,75 @@ footer{margin-top:20px;padding:30px 0 44px;border-top:1px solid var(--line)}
 .seg button[aria-checked=true]{border-color:var(--accent);background:var(--chip);color:var(--accent)}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
 </style>
+<!-- NEXUS-ROUTER: resuelve el enlace corto ANTES de mostrar el inicio -->
+<style>
+html.nx-resolving body{visibility:hidden}
+html.nx-resolving::before{content:"";position:fixed;inset:0;z-index:2147483646;background:#0a1020}
+html.nx-resolving::after{content:attr(data-nx-msg);position:fixed;left:0;right:0;top:50%;z-index:2147483647;transform:translateY(-50%);text-align:center;color:#eaf0ff;font:600 17px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;padding:0 24px}
+</style>
+<script>
+(function(){
+"use strict";
+var GIST_ID="c3537c2e402ac4f1e2c3846f89c7c842",GIST_USER="JoelDroidModsYT",FILE="acortador.json",CACHE_KEY="nexus-links-cache";
+/* Si algún día los juegos pasan por una página intermedia (cuenta atrás, patrocinador, botón final),
+   pon aquí su ruta con {slug}. Ejemplo: "/descarga.html?g={slug}". Vacío = va directo a la URL final del juego. */
+var GAME_PAGE="";
+var ANCHORS=["que-hacemos","como-funciona","estadisticas","preguntas"];
+var QUERY_KEYS=["g","slug","s","id","game","juego","link","l","go"];
+var d=document.documentElement,done=false;
+
+function clean(s){try{s=decodeURIComponent(String(s||""))}catch(e){s=String(s||"")}return s.toLowerCase().replace(/\.html?$/,"").replace(/^[\/#?]+|[\/]+$/g,"").trim()}
+
+/* Todos los posibles slugs que trae la URL actual: ruta, ?query y #hash */
+function candidates(loc){
+  var c=[],p=String(loc.pathname||"").split("/"),i,v;
+  for(i=0;i<p.length;i++){v=clean(p[i]);if(v&&v!=="index")c.push(v)}
+  try{var q=new URLSearchParams(loc.search);QUERY_KEYS.forEach(function(k){v=clean(q.get(k));if(v)c.push(v)});
+      q.forEach(function(val,key){if(!val&&key&&QUERY_KEYS.indexOf(key)<0){v=clean(key);if(v)c.push(v)}})}catch(e){}
+  v=clean(String(loc.hash||"").replace(/^#\/?/,""));if(v&&ANCHORS.indexOf(v)<0)c.push(v);
+  return c;
+}
+function find(list,cands){
+  var i,j;
+  for(i=cands.length-1;i>=0;i--)for(j=0;j<list.length;j++)if(list[j]&&list[j].slug&&clean(list[j].slug)===cands[i])return list[j];
+  return null;
+}
+function activeLinks(data){return(data&&Array.isArray(data.links)?data.links:[]).filter(function(x){return x&&x.slug&&x.active!==false})}
+
+function timed(u,ms){var c=window.AbortController?new AbortController():null,tm=c&&setTimeout(function(){c.abort()},ms||6000);
+  return fetch(u,{cache:"no-store",signal:c&&c.signal}).then(function(r){clearTimeout(tm);if(!r.ok)throw new Error("http");return r})}
+function loadFresh(){
+  return timed("https://gist.githubusercontent.com/"+GIST_USER+"/"+GIST_ID+"/raw/"+FILE+"?t="+Date.now()).then(function(r){return r.json()})
+   .catch(function(){return timed("https://api.github.com/gists/"+GIST_ID+"?t="+Date.now()).then(function(r){return r.json()}).then(function(g){var f=g.files&&(g.files[FILE]||g.files[Object.keys(g.files)[0]]);return JSON.parse(f.content)})})
+   .then(function(data){try{localStorage.setItem(CACHE_KEY,JSON.stringify(data))}catch(e){}return data});
+}
+function loadCache(){try{return JSON.parse(localStorage.getItem(CACHE_KEY)||"null")}catch(e){return null}}
+
+function release(){if(done)return;done=true;d.classList.remove("nx-resolving");d.removeAttribute("data-nx-msg")}
+function go(item){
+  var url=String(item.url||"").trim(),to;
+  if(GAME_PAGE)to=GAME_PAGE.split("{slug}").join(encodeURIComponent(item.slug));
+  else if(/^https:\/\//i.test(url)&&url.indexOf(location.host)<0)to=url;
+  else return false;
+  done=true;location.replace(to);return true;
+}
+
+window.__nexusRouter={candidates:candidates,find:find,clean:clean};
+var cands=candidates(location);
+if(!cands.length)return;               /* inicio normal: no se hace nada */
+
+var lg=(d.getAttribute("lang")||"es");
+d.setAttribute("data-nx-msg",lg==="en"?"Opening your link…":lg==="pt"?"Abrindo seu link…":"Abriendo tu enlace…");
+d.classList.add("nx-resolving");
+setTimeout(release,15000);              /* seguro anti-pantalla-en-blanco */
+
+function resolve(data){var it=find(activeLinks(data),cands);return it?go(it):false}
+
+loadFresh().then(function(data){if(!resolve(data)){var c=loadCache();if(!(c&&resolve(c)))release()}})
+ .catch(function(){var c=loadCache();if(!(c&&resolve(c)))release()});
+
+})();
+</script>
 </head>
 <body>
 <header class="top"><div class="wrap">
