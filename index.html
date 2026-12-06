@@ -22,6 +22,16 @@ if(th!=="dark"&&th!=="light")th=(window.matchMedia&&matchMedia("(prefers-color-s
 if(lg!=="es"&&lg!=="en"&&lg!=="pt"){var n=String(navigator.language||"es").toLowerCase();lg=n.indexOf("pt")===0?"pt":n.indexOf("en")===0?"en":"es"}
 d.setAttribute("data-theme",th);d.setAttribute("lang",lg)})();
 </script>
+<script>
+/* Si llega un enlace de juego al inicio (?g=, ?id=, ?nombre, #nombre o /nombre), se envía a la página del juego. Nunca muestra el inicio ni salta al destino final. */
+(function(){try{
+var q=new URLSearchParams(location.search),v=q.get("g")||q.get("id")||"";
+if(!v){q.forEach(function(val,k){if(!v&&val===""&&k!=="gist"&&k!=="file"&&k!=="lang")v=k})}
+if(!v){var p=location.pathname.split("/").filter(Boolean),last=p[p.length-1]||"";if(last&&!/\.html?$/i.test(last))v=last}
+if(!v){var h=location.hash.slice(1).replace(/^\//,"");if(h&&["que-hacemos","como-funciona","estadisticas","preguntas"].indexOf(h)<0)v=h}
+if(v&&!q.has("b"))location.replace("/404.html?g="+encodeURIComponent(v)+"&b=1")
+}catch(e){}})();
+</script>
 <style>
 :root{--bg:#f4f7fd;--bg2:#e6efff;--surface:#fff;--surface2:#f8fbff;--ink:#0b1733;--soft:#17264a;--muted:#5d6a86;--line:#dbe6f8;--accent:#1265e8;--accent2:#1688f4;--ok:#15996b;--chip:#eaf3ff;--glass:#f4f7fdd9;--shadow:0 18px 48px #1b4fb81a,0 2px 6px #1b4fb810;--shadow-s:0 8px 22px #1b4fb80d;--btn:linear-gradient(110deg,#0a49bd,#1265e8 55%,#17a3f0)}
 html[data-theme=dark]{--bg:#0a1020;--bg2:#0f1a33;--surface:#111b30;--surface2:#0e1729;--ink:#eaf0ff;--soft:#cfd9f1;--muted:#97a5c4;--line:#22314f;--accent:#4b93ff;--accent2:#27b8ff;--ok:#3fcf9b;--chip:#14233f;--glass:#0a1020d9;--shadow:0 18px 48px #0007,0 2px 6px #0004;--shadow-s:0 8px 22px #0004;--btn:linear-gradient(110deg,#1550c7,#2f7bf0 55%,#1aa4ee)}

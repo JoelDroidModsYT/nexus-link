@@ -24,7 +24,8 @@ d.setAttribute("data-theme",th);d.setAttribute("lang",lg)})();
 <script>
 /* Esta página es solo para los juegos: sin juego se vuelve al inicio del dominio (/) */
 (function(){var q=new URLSearchParams(location.search);
-var has=q.has("g")||q.has("id")||location.hash.length>1||location.pathname.split("/").filter(Boolean).some(function(p){return !/\.html?$/i.test(p)});
+var vk=false;q.forEach(function(v,k){if(v===""&&k!=="gist"&&k!=="file"&&k!=="lang")vk=true});
+var has=q.has("g")||q.has("id")||vk||location.hash.length>1||location.pathname.split("/").filter(Boolean).some(function(p){return !/\.html?$/i.test(p)});
 if(!has)location.replace("/")})();
 </script>
 <style>
